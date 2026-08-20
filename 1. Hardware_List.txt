@@ -1,0 +1,20 @@
+1. Hardware Shopping ListSince you already have an ESP32 development board, you only need the breakout modules and standard prototyping accessories:
+Core Sensor Breakouts (Required)Bosch BME280 Breakout Module (I2C):Make sure it is the BME280 (Temperature, Humidity, Pressure), not the BMP280 (which lacks humidity).
+Typically comes with standard $2.54\text{ mm}$ pin headers for breadboard use.STMicroelectronics LIS3DH Breakout Module (SPI):Look for breakout boards 
+(like Adafruit LIS3DH or generic CJMCU / GY-LIS3DH breakout boards) that expose the SPI pins: CS, SDI/MOSI, SDO/MISO, SCL/SCK, and the interrupt pins INT1/INT2.Prototyping Essentials
+ (Required)Solderless Breadboard: 400-point or 830-point half-size/full-size breadboard.Dupont Jumper 
+ Wires: A mix of Male-to-Male (board to breadboard) and Female-to-Male 
+ (if plugging directly into headers).Micro-USB or USB-C Cable: To connect your ESP32 board to your PC for serial flashing and UART communication.
+ Optional Portfolio Boost
+  (Highly Recommended)USB 24MHz 8-Channel Logic Analyzer (Saleae clone):Costs around €10–€15.Captures live I2C/SPI waveforms using free software like PulseView / Sigrok. 
+  Adding real logic analyzer screenshots to your GitHub README.md signals genuine hardware verification to hiring managers.
+2. When Do You Need the Hardware?
+You will strictly need the physical hardware connected starting on Day 7.
+Sprint PhaseDaysHardware Needed?What We Are Doing
+Phase 1 & 2Days 1 – 3No (Host PC only)Pure C++ interfaces, BME280 register logic,
+ and mocked unit tests running locally on your computer.
+ Phase 3Days 4 – 6No (Host PC only)LIS3DH register logic, FIFO configuration,
+  and mocked SPI unit tests.Phase 4Day 7YES (Target Required)Writing the concrete ESP-IDF platform wrappers and flashing the first live firmware to the ESP32.
+  Phase 4Day 8YES (Target Required)Running Python HIL (pytest + pyserial) tests against the physically wired sensors.Phase 5Days 9 – 10OptionalCI/CD automation and 
+  documentation/portfolio packaging.Recommendation: Order the components immediately so they arrive by or before Day 6. This gives you full focus on pure C++ architecture
+   and unit testing during Days 1–6 without waiting on deliveries.

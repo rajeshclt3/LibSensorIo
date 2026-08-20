@@ -1,0 +1,10 @@
+Day 1: Foundation & Bus AbstractionTheory: Interfaces, Dependency Injection, and mocking hardware.Code: Define the pure virtual II2CBus and ISPIBus C++ classes.
+Day 2: BME280 I2C Core & CalibrationTheory: I2C 7-bit addressing, register maps, and factory trimming.Code: Map BME280 registers (enum class), read the Chip ID (0x60), and extract calibration coefficients.
+Day 3: BME280 Data, Math & Unit TestsTheory: Fixed-point math compensation and I2C burst reads.Code: Read raw ADC data, apply Bosch compensation formulas, and write a mocked unit test using fake I2C bus data
+Day 4: LIS3DH SPI Core & Burst TransfersTheory: SPI clock polarity/phase (CPOL/CPHA), chip-select logic, and full-duplex shifting.Code: Map LIS3DH registers, implement auto-increment burst reads, and verify Chip ID (0x33).
+Day 5: LIS3DH FIFO & Hardware InterruptsTheory: Ring buffers, watermarking, and Data Ready (DRDY) interrupt pins.Code: Configure the internal 32-level FIFO and map interrupt routing to INT1/INT2 pins.
+Day 6: LIS3DH Unit Testing & Edge CasesTheory: Simulating SPI transmission failures and raw two's-complement conversions.Code: Write mocked unit tests to validate accelerometer math ($m/s^2$) without hardware.
+Day 7: Platform Wrappers (Hardware Integration)Theory: Adapting pure C++ interfaces to vendor-specific C APIs.Code: Implement concrete wrappers for the bus interfaces (e.g., mapping II2CBus to native ESP-IDF i2c_master or STM32 HAL functions).
+Day 8: Hardware-in-the-Loop (HIL) AutomationTheory: Using Python to validate physical bare-metal execution.Code: Write a pytest suite using pyserial to send commands from your PC to the microcontroller and assert physical sensor readings.
+Day 9: CI/CD Pipeline AutomationTheory: DevOps for embedded systems.Code: Write the .github/workflows/ci.yml file to automate cross-compiling the library against ESP-IDF/STM32 toolchains on every commit.
+Day 10: Documentation & Portfolio PolishTheory: Technical communication for recruiters and senior engineers.Code: Write the README.md, generate architectural block diagrams, and tag the v1.0.0 release.

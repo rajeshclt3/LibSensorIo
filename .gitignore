@@ -1,0 +1,11 @@
+# CMake build directories
+build/
+out/
+.cmake/
+
+# VSCode settings (optional, but good practice to ignore)
+.vscode/
+
+# OS generated files
+.DS_Store
+Thumbs.db
