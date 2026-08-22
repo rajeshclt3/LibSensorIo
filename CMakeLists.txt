@@ -39,7 +39,8 @@ enable_testing()
 add_executable(sensio_unit_tests
     tests/unit/BME280Test.cpp
     tests/unit/LIS3DHTest.cpp
-)
+    tests/unit/BME280FuzzTest.cpp
+) 
 
 # Tell the test executable where to find the mock headers
 target_include_directories(sensio_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit)

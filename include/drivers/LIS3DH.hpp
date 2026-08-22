@@ -5,9 +5,7 @@
 #include "bus/ISPIBus.hpp"
 #include "common/Status.hpp"
 
-namespace sensio {
-namespace drivers {
-
+namespace sensio::drivers {
 class LIS3DH {
 public:
     // Strongly typed internal register map
@@ -89,5 +87,4 @@ private:
     const uint8_t m_csPin;
 };
 
-} // namespace drivers
-} // namespace sensio
+} // namespace sensio::drivers

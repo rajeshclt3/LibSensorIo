@@ -3,9 +3,7 @@
 #include <span>
 #include "common/Status.hpp"
 
-namespace sensio {
-namespace bus {
-
+namespace sensio::bus{
 class II2CBus {
 public:
     virtual ~II2CBus() = default;
@@ -19,5 +17,4 @@ public:
     virtual Status readRegister(uint8_t deviceAddress, uint8_t registerAddress, std::span<uint8_t> buffer) = 0;
 };
 
-} // namespace bus
-} // namespace sensio
+} // namespace sensio::bus

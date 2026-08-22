@@ -2,9 +2,7 @@
 #include <gmock/gmock.h>
 #include "bus/II2CBus.hpp"
 
-namespace sensio {
-namespace tests {
-
+namespace sensio ::tests {
 class MockI2CBus : public sensio::bus::II2CBus {
 public:
     virtual ~MockI2CBus() = default;
@@ -26,5 +24,4 @@ public:
         (uint8_t deviceAddress, uint8_t registerAddress, std::span<uint8_t> buffer), (override));
 };
 
-} // namespace tests
-} // namespace sensio
+} // namespace sensio::tests

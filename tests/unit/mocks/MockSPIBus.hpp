@@ -2,8 +2,7 @@
 #include <gmock/gmock.h>
 #include "bus/ISPIBus.hpp"
 
-namespace sensio {
-namespace tests {
+namespace sensio ::tests {
 
 class MockSPIBus : public sensio::bus::ISPIBus {
 public:
@@ -22,5 +21,4 @@ public:
         (uint8_t csPin, uint8_t registerAddress, std::span<uint8_t> buffer), (override));
 };
 
-} // namespace tests
-} // namespace sensio
+} // namespace sensio::tests
