@@ -28,6 +28,10 @@ public:
         HUM_MSB        = 0xFD
     };
 
+    enum class Command : uint8_t {
+        RESET = 0xB6
+    };
+
     struct Measurements {
         float temperature;
         float pressure;

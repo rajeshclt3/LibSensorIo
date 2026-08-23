@@ -4,87 +4,87 @@
 #include <span>
 #include "bus/ISPIBus.hpp"
 #include "common/Status.hpp"
+#include "time/ITimeProvider.hpp"
 
-namespace sensio::drivers {
+namespace sensio :: drivers{
 class LIS3DH {
 public:
-    // Strongly typed internal register map
+    // Strongly typed register map
     enum class Register : uint8_t {
-        STATUS_REG_AUX = 0x07,
-        WHO_AM_I       = 0x0F,
-        CTRL_REG1      = 0x20, // Data rate and axis enable
-        CTRL_REG2      = 0x21, // High-pass filter
-        CTRL_REG3      = 0x22, // Interrupts
-        CTRL_REG4      = 0x23, // Block data update, scale, SPI mode
-        CTRL_REG5      = 0x24, // FIFO enable
-        OUT_X_L        = 0x28, // X-axis data (Low byte)
-        OUT_X_H        = 0x29, // X-axis data (High byte)
-        OUT_Y_L        = 0x2A,
-        OUT_Y_H        = 0x2B,
-        OUT_Z_L        = 0x2C,
-        OUT_Z_H        = 0x2D,
-        FIFO_CTRL_REG  = 0x2E
+        WHO_AM_I      = 0x0F,
+        CTRL_REG1     = 0x20,
+        CTRL_REG3     = 0x22, // Interrupt control
+        CTRL_REG4     = 0x23,
+        CTRL_REG5     = 0x24, // FIFO control
+        STATUS_REG    = 0x27,
+        OUT_X_L       = 0x28,
+        OUT_X_H       = 0x29,
+        OUT_Y_L       = 0x2A,
+        OUT_Y_H       = 0x2B,
+        OUT_Z_L       = 0x2C,
+        OUT_Z_H       = 0x2D,
+        FIFO_CTRL_REG = 0x2E  // FIFO configuration
     };
 
-    // Expected WHO_AM_I value for a LIS3DH
-    static constexpr uint8_t EXPECTED_DEVICE_ID = 0x33;
+    // Strongly typed configuration masks
+    enum class CtrlReg1Config : uint8_t {
+        POWER_DOWN       = 0x00,
+        ODR_100HZ_XYZ_EN = 0x57  // 100Hz Data Rate, X/Y/Z axes enabled
+    };
 
-    // SPI Read/Write bit masks (Specific to STMicroelectronics sensors)
-    static constexpr uint8_t SPI_READ_MASK  = 0x80;
-    static constexpr uint8_t SPI_WRITE_MASK = 0x00;
-    static constexpr uint8_t SPI_MULTI_MASK = 0x40; // Auto-increment address for burst reads
+    enum class CtrlReg3Config : uint8_t {
+        INT1_WATERMARK_ENABLE = 0x04 // Route Watermark (WTM) interrupt to INT1 pin
+    };
 
-    /**
-     * @brief A simple struct to hold the 3-axis acceleration data
-     */
+    enum class CtrlReg4Config : uint8_t {
+        NORMAL_MODE           = 0x00,
+        BDU_ENABLE_HR_DISABLE = 0x80  // Block Data Update ON, High Res OFF (10-bit mode)
+    };
+
+    enum class CtrlReg5Config : uint8_t {
+        FIFO_ENABLE = 0x40 // Enable FIFO memory
+    };
+
+    enum class FifoMode : uint8_t {
+        STREAM_MODE = 0x80 // Bits 7:6 = 10 (Stream mode: continuous filling until watermark)
+    };
+
     struct AxesRaw {
         int16_t x;
         int16_t y;
         int16_t z;
     };
 
-    /**
-     * @brief Constructor using Dependency Injection
-     * @param bus Reference to the injected SPI bus contract
-     * @param csPin The specific Chip Select GPIO pin for this sensor
-     */
-    explicit LIS3DH(sensio::bus::ISPIBus& bus, uint8_t csPin)
-        : m_bus(bus), 
-          m_csPin(csPin) {}
+    static constexpr uint8_t EXPECTED_DEVICE_ID = 0x33;
+    static constexpr uint8_t WATERMARK_MASK = 0x1F; // Maximum 32 levels (0-31)
+    static constexpr uint8_t MAX_WATERMARK = 31;
+    static constexpr size_t  MAX_FIFO_SAMPLES = 32; // The physical limit of the LIS3DH
+    static constexpr size_t  BYTES_PER_SAMPLE = 6;  // 2 bytes each for X, Y, Z
+    static constexpr size_t  MAX_FIFO_BYTES   = MAX_FIFO_SAMPLES * BYTES_PER_SAMPLE;
 
-    // Destructor (Default)
-    ~LIS3DH() = default;
+    // Dependency injection via pure virtual interface
+    LIS3DH(sensio::bus::ISPIBus& bus, sensio::time::ITimeProvider& timeProvider, uint8_t csPin)
+        : m_bus(bus), m_time(timeProvider), m_csPin(csPin) {}
 
-    // Delete copy/move semantics to prevent hardware state corruption
-    LIS3DH(const LIS3DH&) = delete;
-    LIS3DH& operator=(const LIS3DH&) = delete;
-
-    /**
-     * @brief Initializes the sensor, verifies ID, and sets default power mode
-     * @return sensio::Status::OK if successful
-     */
     sensio::Status init();
-
-    /**
-     * @brief Reads the raw 8-bit Device ID from the sensor
-     * @param[out] deviceId The variable to store the read ID
-     * @return sensio::Status
-     */
     sensio::Status readDeviceId(uint8_t& deviceId);
-
-    /**
-     * @brief Reads the X, Y, and Z axes in a single high-speed burst transaction
-     * @param[out] data Struct to hold the retrieved axes
-     * @return sensio::Status
-     */
     sensio::Status readAxes(AxesRaw& data);
+    sensio::Status configureFifo(uint8_t watermarkLevel);
+    sensio::Status readFifo(std::span<AxesRaw> dataBuffer);
 
 private:
-    // Injected dependency
     sensio::bus::ISPIBus& m_bus;
-    
-    // The Chip Select pin assigned to this specific sensor
     const uint8_t m_csPin;
+    sensio::time::ITimeProvider& m_time;
+
+    // SPI Command Masks for LIS3DH
+    static constexpr uint8_t SPI_READ_MASK  = 0x80;
+    static constexpr uint8_t SPI_MULTI_MASK = 0x40;
+    static constexpr uint8_t SPI_WRITE_MASK = 0x00;
+
+    // Internal bus wrappers enforcing automatic bitmasking
+    sensio::Status readRegisters(Register reg, std::span<uint8_t> data);
+    sensio::Status writeRegister(Register reg, std::span<const uint8_t> data);
 };
 
 } // namespace sensio::drivers

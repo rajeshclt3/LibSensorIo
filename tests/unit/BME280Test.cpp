@@ -229,4 +229,32 @@ INSTANTIATE_TEST_SUITE_P(
     }
 );
 
+// --- TEST 5: Hardware Failure (NVM Copy Timeout) ---
+TEST_F(BME280Test, ResetFailsOnNvmTimeout) {
+    // 1. Arrange: Expect the reset command write
+    EXPECT_CALL(mockBus, writeRegister(_, static_cast<uint8_t>(sensio::drivers::BME280::Register::RESET), _))
+        .WillOnce(Return(sensio::Status::OK));
+    
+    // 2. Arrange: Simulate a ticking system clock
+    uint32_t simulatedTime = 0;
+    
+    // Every time the driver asks for the time, give it our simulated time
+    EXPECT_CALL(mockTimeProvider, getTicksMs())
+        .WillRepeatedly(Invoke([&simulatedTime]() { return simulatedTime; }));
+    
+    // Every time the driver asks to delay, advance our simulated time
+    EXPECT_CALL(mockTimeProvider, delayMs(_))
+        .WillRepeatedly(Invoke([&simulatedTime](uint32_t ms) { simulatedTime += ms; }));
+
+    // 3. Arrange: Force the STATUS register to ALWAYS return busy (Bit 0 = 1)
+    EXPECT_CALL(mockBus, readRegister(_, static_cast<uint8_t>(sensio::drivers::BME280::Register::STATUS), _))
+        .WillRepeatedly(Invoke([](uint8_t, uint8_t, std::span<uint8_t> buffer) {
+            buffer[0] = 0x01; // The im_update bit remains perpetually high
+            return sensio::Status::OK;
+        }));
+
+    // 4. Act & Assert: The reset function must eventually abort and return TIMEOUT
+    ASSERT_EQ(sensor.reset(), sensio::Status::TIMEOUT);
+}
+
 } // namespace sensio::tests

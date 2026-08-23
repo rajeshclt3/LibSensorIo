@@ -31,7 +31,7 @@ sensio::Status BME280::init() {
 }
 
 sensio::Status BME280::reset() {
-    const uint8_t resetCommand = 0xB6;
+    const uint8_t resetCommand = static_cast<uint8_t>(Command::RESET);
     std::span<const uint8_t> dataSpan(&resetCommand, 1);
 
     sensio::Status status = m_bus.writeRegister(

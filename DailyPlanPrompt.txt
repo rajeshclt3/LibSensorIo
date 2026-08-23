@@ -1,4 +1,4 @@
-Act as a Senior Embedded Systems Mentor. Today I am working on: [BME280 Data, Math & Unit TestsTheory: Fixed-point math compensation and I2C burst reads.Code: Read raw ADC data, apply Bosch compensation formulas, and write a mocked unit test using fake I2C bus data.]
+Act as a Senior Embedded Systems Mentor. Today I am working on: [LIS3DH SPI Core & Burst TransfersTheory: SPI clock polarity/phase (CPOL/CPHA), chip-select logic, and full-duplex shifting.Code: Map LIS3DH registers, implement auto-increment burst reads, and verify Chip ID (0x33).]
 
 Before we write the production code, I need to completely understand the core concepts. Please provide a "Daily Briefing" structured exactly like this:
 
