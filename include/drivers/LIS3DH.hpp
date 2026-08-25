@@ -46,7 +46,22 @@ public:
     };
 
     enum class FifoMode : uint8_t {
-        STREAM_MODE = 0x80 // Bits 7:6 = 10 (Stream mode: continuous filling until watermark)
+        BYPASS      = 0x00,
+        FIFO_MODE   = 0x40, // Collects data then stops
+        STREAM_MODE = 0x80  // Continuous ring buffer
+    };
+
+    enum class InterruptPin : uint8_t {
+        NONE,
+        INT1,
+        INT2
+    };
+
+    struct InterruptConfig {
+        bool enableWatermark    = false;
+        bool enableOverrun      = false;
+        bool enableDataReady    = false;
+        InterruptPin routingPin = InterruptPin::NONE;
     };
 
     struct AxesRaw {
@@ -54,6 +69,16 @@ public:
         int16_t y;
         int16_t z;
     };
+
+    struct Acceleration {
+        float x;
+        float y;
+        float z;
+    };
+
+    // Hardware constants for Normal Mode (10-bit) at ±2g range
+    static constexpr float SENSITIVITY_2G_NORMAL_MG = 4.0f; // 4 mg per LSB
+    static constexpr float GRAVITY_EARTH = 9.80665f;        // 1g in m/s^2
 
     static constexpr uint8_t EXPECTED_DEVICE_ID = 0x33;
     static constexpr uint8_t WATERMARK_MASK = 0x1F; // Maximum 32 levels (0-31)
@@ -70,7 +95,12 @@ public:
     sensio::Status readDeviceId(uint8_t& deviceId);
     sensio::Status readAxes(AxesRaw& data);
     sensio::Status configureFifo(uint8_t watermarkLevel);
-    sensio::Status readFifo(std::span<AxesRaw> dataBuffer);
+    sensio::Status readFifoBurst(std::span<AxesRaw> dataBuffer); // Renamed for clarity
+    sensio::Status enableFIFO(FifoMode mode, uint8_t watermarkLevel);
+    sensio::Status configureInterrupts(const InterruptConfig& config);
+
+
+    Acceleration getAcceleration(const AxesRaw& rawData) const;
 
 private:
     sensio::bus::ISPIBus& m_bus;

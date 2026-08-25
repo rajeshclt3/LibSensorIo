@@ -18,7 +18,7 @@ sensio::Status LIS3DH::init() {
     const uint8_t ctrlReg1 = static_cast<uint8_t>(CtrlReg1Config::ODR_100HZ_XYZ_EN); 
     std::span<const uint8_t> span1(&ctrlReg1, 1);
     status = writeRegister(Register::CTRL_REG1, span1);
-    if (status != sensio::Status::OK) return status;
+    if (status != sensio::Status::OK) return status;       
 
     // 2. CTRL_REG4: Enable Block Data Update (BDU) to prevent tearing
     // 0x80 ensures BDU = 1 and HR = 0 (Explicit 10-bit normal mode)
@@ -107,7 +107,7 @@ sensio::Status LIS3DH::configureFifo(uint8_t watermarkLevel) {
     return writeRegister(Register::CTRL_REG3, span3);
 }
 
-sensio::Status LIS3DH::readFifo(std::span<AxesRaw> dataBuffer) {
+sensio::Status LIS3DH::readFifoBurst(std::span<AxesRaw> dataBuffer) {
     size_t samplesToRead = dataBuffer.size();
     
     // 1. Fast exit if requested size is 0
@@ -152,6 +152,68 @@ sensio::Status LIS3DH::readFifo(std::span<AxesRaw> dataBuffer) {
     }
 
     return sensio::Status::OK;
+}
+
+sensio::Status LIS3DH::enableFIFO(FifoMode mode, uint8_t watermarkLevel) {
+    if (watermarkLevel > MAX_WATERMARK) {
+        watermarkLevel = MAX_WATERMARK; 
+    }
+
+    // Enable the FIFO memory block (CTRL_REG5)
+    const uint8_t ctrlReg5 = static_cast<uint8_t>(CtrlReg5Config::FIFO_ENABLE);
+    std::span<const uint8_t> span5(&ctrlReg5, 1);
+    sensio::Status status = writeRegister(Register::CTRL_REG5, span5);
+    if (status != sensio::Status::OK) return status;
+
+    // Set Mode and inject the watermark level (FIFO_CTRL_REG)
+    const uint8_t fifoCtrl = static_cast<uint8_t>(mode) | (watermarkLevel & WATERMARK_MASK);
+    std::span<const uint8_t> spanFifo(&fifoCtrl, 1);
+    
+    return writeRegister(Register::FIFO_CTRL_REG, spanFifo);
+}
+
+sensio::Status LIS3DH::configureInterrupts(const InterruptConfig& config) {
+    // CTRL_REG3 handles INT1 routing
+    uint8_t ctrlReg3 = 0x00; 
+    // CTRL_REG6 handles INT2 routing (assuming added to Register enum)
+    uint8_t ctrlReg6 = 0x00; 
+
+    uint8_t interruptMask = 0;
+    if (config.enableWatermark) interruptMask |= 0x04; // WTM bit
+    if (config.enableOverrun)   interruptMask |= 0x02; // OVRN bit
+    if (config.enableDataReady) interruptMask |= 0x10; // I1_ZYXDA bit
+
+    if (config.routingPin == InterruptPin::INT1) {
+        ctrlReg3 = interruptMask;
+    } else if (config.routingPin == InterruptPin::INT2) {
+        ctrlReg6 = interruptMask;
+    } else {
+        // If NONE, we write 0x00 to both to disable
+    }
+
+    std::span<const uint8_t> span3(&ctrlReg3, 1);
+    sensio::Status status = writeRegister(Register::CTRL_REG3, span3);
+    if (status != sensio::Status::OK) return status;
+
+    // Assuming Register::CTRL_REG6 is added to the enum (0x25)
+    std::span<const uint8_t> span6(&ctrlReg6, 1);
+    return writeRegister(static_cast<Register>(0x25), span6); 
+}
+
+sensio::drivers::LIS3DH::Acceleration sensio::drivers::LIS3DH::getAcceleration(const AxesRaw& rawData) const {
+    // Lambda to cleanly convert a single raw axis
+    auto convert = [](int16_t raw) -> float {
+        // Step 1: Convert raw LSB to Earth Gs (milli-Gs / 1000)
+        float gForce = (static_cast<float>(raw) * SENSITIVITY_2G_NORMAL_MG) / 1000.0f;
+        // Step 2: Convert Earth Gs to m/s^2
+        return gForce * GRAVITY_EARTH;
+    };
+
+    return {
+        convert(rawData.x),
+        convert(rawData.y),
+        convert(rawData.z)
+    };
 }
 
 } // namespace sensio::drivers
