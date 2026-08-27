@@ -10,7 +10,8 @@ enum class Status : uint8_t {
     TIMEOUT,
     NOT_SUPPORTED,
     DATA_READY,
-    CONFIG_ERROR
+    CONFIG_ERROR,
+    BUFFER_OVERFLOW 
 };
 
 } // namespace sensio

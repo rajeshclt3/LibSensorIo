@@ -1,0 +1,13 @@
+idf_component_register(
+    SRCS
+        "Esp32I2cMaster.cpp"
+        "../../src/drivers/BME280.cpp"
+        "../../src/drivers/LIS3DH.cpp"
+        "../../src/drivers/SSD1306.cpp"
+    INCLUDE_DIRS
+        "."
+        "../../include"
+    REQUIRES
+        driver
+        esp_timer
+)

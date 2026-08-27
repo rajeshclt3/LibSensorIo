@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(sensio
     src/drivers/BME280.cpp
     src/drivers/LIS3DH.cpp
+    src/drivers/SSD1306.cpp
 )
 
 # Tell the compiler where to find the headers when building the .cpp files
@@ -40,6 +41,7 @@ add_executable(sensio_unit_tests
     tests/unit/BME280Test.cpp
     tests/unit/LIS3DHTest.cpp
     tests/unit/BME280FuzzTest.cpp
+    tests/unit/SSD1306Test.cpp
 ) 
 
 # Tell the test executable where to find the mock headers

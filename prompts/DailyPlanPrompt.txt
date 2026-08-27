@@ -1,4 +1,5 @@
-Act as a Senior Embedded Systems Mentor. Today I am working on: [Day 6: LIS3DH Unit Testing & Edge CasesTheory: Simulating SPI transmission failures and raw two's-complement conversions.Code: Write mocked unit tests to validate accelerometer math ($m/s^2$) without hardware.]
+
+Act as a Senior Embedded Systems Mentor. Today I am working on: [Day 8: Hardware-in-the-Loop (HIL) AutomationTheory: Using Python to validate physical bare-metal execution.Code: Write a pytest suite using pyserial to send commands from your PC to the microcontroller and assert physical sensor readings]
 
 Before we write the production code, I need to completely understand the core concepts. Please provide a "Daily Briefing" structured exactly like this:
 

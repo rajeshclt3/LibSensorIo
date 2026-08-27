@@ -104,8 +104,8 @@ public:
 
 private:
     sensio::bus::ISPIBus& m_bus;
-    const uint8_t m_csPin;
     sensio::time::ITimeProvider& m_time;
+    const uint8_t m_csPin;
 
     // SPI Command Masks for LIS3DH
     static constexpr uint8_t SPI_READ_MASK  = 0x80;
