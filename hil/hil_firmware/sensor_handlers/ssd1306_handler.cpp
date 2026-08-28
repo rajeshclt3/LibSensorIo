@@ -1,7 +1,7 @@
 #include "drivers/SSD1306.hpp"
 #include "Esp32I2cMaster.hpp" // Pull in your concrete ESP32 implementation
-#include "hil_serial.h" 
-#include <string.h>
+#include "bus/IUARTBus.hpp"   // NEW: Pull in the pure virtual UART interface
+#include <cstring>
 
 // 1. Instantiate the concrete ESP32 I2C bus wrapper using I2C_NUM_0[cite: 4]
 sensio::platform::espidf::Esp32I2cMaster i2c_bus(sensio::platform::espidf::Esp32I2cMaster::Port::I2C_0);
@@ -9,25 +9,30 @@ sensio::platform::espidf::Esp32I2cMaster i2c_bus(sensio::platform::espidf::Esp32
 // 2. Inject the bus reference into the SSD1306 driver
 sensio::drivers::SSD1306 display(i2c_bus);
 
-void execute_ssd1306_action(char* action_and_payload) {
-    char* action = strtok(action_and_payload, ":");
-    char* payload = strtok(NULL, ":");
+// 3. Update signature to accept the injected UART bus
+void execute_ssd1306_action(char* action_and_payload, sensio::bus::IUARTBus& uart_bus) {
+    char* action = std::strtok(action_and_payload, ":");
+    char* payload = std::strtok(nullptr, ":");
+
+    // Fix the warning: explicitly tell the compiler we are ignoring the payload for now
+    (void)payload; 
 
     if (action == nullptr) {
-        hil_serial_print("ERR:MALFORMED_COMMAND\n");
+        // Use the injected object instead of the global C function
+        uart_bus.print("ERR:MALFORMED_COMMAND\n");
         return;
     }
 
-    if (strcmp(action, "INIT") == 0) {
+    if (std::strcmp(action, "INIT") == 0) {
         sensio::Status status = display.init();
-        
+         
         if (status == sensio::Status::OK) { 
-            hil_serial_print("OK\n");
+            uart_bus.print("OK\n");
         } else {
-            hil_serial_print("ERR:I2C_INIT_FAILED\n");
+            uart_bus.print("ERR:I2C_INIT_FAILED\n");
         }
     }
-    else if (strcmp(action, "DRAW_TEXT") == 0) {
+    else if (std::strcmp(action, "DRAW_TEXT") == 0) {
         auto buffer = display.getFramebuffer();
         
         for (auto& byte : buffer) {
@@ -37,12 +42,12 @@ void execute_ssd1306_action(char* action_and_payload) {
         sensio::Status status = display.update(); 
         
         if (status == sensio::Status::OK) {
-            hil_serial_print("OK\n");
+            uart_bus.print("OK\n");
         } else {
-            hil_serial_print("ERR:I2C_WRITE_FAILED\n");
+            uart_bus.print("ERR:I2C_WRITE_FAILED\n");
         }
     }
     else {
-        hil_serial_print("ERR:UNKNOWN_ACTION\n");
+        uart_bus.print("ERR:UNKNOWN_ACTION\n");
     }
 }

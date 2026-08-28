@@ -3,7 +3,6 @@
 # and the main repository's src/ directory.
 set(HIL_SOURCES
     "../targets/esp32/main.cpp"
-    "../targets/esp32/hal_serial.cpp"
     "../core/command_parser.cpp"
     "../core/test_runner.cpp"
     "../sensor_handlers/ssd1306_handler.cpp"
@@ -11,6 +10,7 @@ set(HIL_SOURCES
     # The production driver being tested!
     "../../../src/drivers/SSD1306.cpp"
     "../../../platform/esp_idf/Esp32I2cMaster.cpp"
+    "../../../platform/esp_idf/Esp32UartMaster.cpp"
 )
 
 # 2. Gather all header directories

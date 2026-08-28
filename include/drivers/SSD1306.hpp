@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <span>
 #include <array>
-#include "II2CBus.hpp"
+#include "bus/II2CBus.hpp"
 #include "common/Status.hpp"
 
 namespace sensio::drivers {
