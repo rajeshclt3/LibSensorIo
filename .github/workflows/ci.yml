@@ -1,0 +1,89 @@
+name: Sensio CI/CD Pipeline
+
+on:
+  push:
+    branches: [ master, main, develop ]
+  pull_request:
+    branches: [ master, main, develop ]
+
+env:
+  CMAKE_BUILD_TYPE: Release
+
+jobs:
+  # ===================================================================
+  # STAGE 1: Host Logic Validation (Fails Fast on C++17/Logic Errors)
+  # ===================================================================
+  host-unit-tests:
+    name: Host Unit Tests (GTest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+
+      - name: Configure CMake (Host)
+        run: >
+          cmake -B build/host -G Ninja 
+          -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }}
+
+      - name: Build and Run Tests
+        run: |
+          cmake --build build/host
+          cd build/host && ctest --output-on-failure -j$(nproc)
+
+  # ===================================================================
+  # STAGE 2: ESP-IDF Firmware Compilation (Parallel Matrix)
+  # ===================================================================
+  build-esp-idf:
+    name: ESP-IDF Build (${{ matrix.project-name }})
+    needs: host-unit-tests
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v5.1
+    
+    strategy:
+      fail-fast: false # Let all matrix jobs finish even if one fails
+      matrix:
+        include:
+          - project-name: "ESP32 Demo"
+            path: "examples/esp32_demo"
+          - project-name: "HIL Firmware"
+            path: "hil/hil_firmware"
+            
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Firmware
+        working-directory: ${{ matrix.path }}
+        run: |
+          . /opt/esp/idf/export.sh
+          idf.py build
+
+  # ===================================================================
+  # STAGE 3: STM32 Firmware Compilation (ARM Cortex-M)
+  # ===================================================================
+  build-stm32:
+    name: STM32 Build (ARM GCC)
+    needs: host-unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Install ARM GNU Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi cmake ninja-build
+          
+      - name: Configure and Build STM32 Target
+        # This is commented out until the platform/stm32 CMake logic is written.
+        # It relies on an arm-none-eabi.cmake toolchain file to override standard GCC.
+        run: |
+          echo "Foundation laid. Ready to drop in the STM32 Toolchain file."
+          # cmake -B build/stm32 -G Ninja -DCMAKE_TOOLCHAIN_FILE=platform/stm32/arm-none-eabi.cmake
+          # cmake --build build/stm32
