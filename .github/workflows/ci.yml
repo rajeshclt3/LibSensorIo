@@ -43,7 +43,7 @@ jobs:
     needs: host-unit-tests
     runs-on: ubuntu-latest
     container:
-      image: espressif/idf:release-v5.1
+      image: espressif/idf:release-v5.2
     
     strategy:
       fail-fast: false # Let all matrix jobs finish even if one fails
