@@ -17,22 +17,42 @@ protected:
 };
 
 // Test 1 (Happy Path): Initialization sequence
+// Test 1 (Happy Path): Initialization sequence
 TEST_F(SSD1306Test, InitSendsCorrectConfigurationSequence) {
-    // Lambda matcher ensures compatibility across GTest versions with std::span
     EXPECT_CALL(mock_bus, write(sensio::drivers::SSD1306::I2C_ADDRESS, ::testing::_))
         .WillOnce([](uint8_t address, std::span<const uint8_t> data) {
-            std::array<uint8_t, 7> expected = {
-                0x00, // Control byte (Command)
-                0xAE, // Display Off
-                0xA8, // Set Multiplex Ratio
-                0x1F, // 128x32
-                0x8D, // Charge pump
-                0x14, // Charge pump enable
-                0xAF  // Display On
+            
+            // Construct the expected 13-byte payload using the strongly-typed enum
+            std::array<uint8_t, 13> expected = {
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::ControlCommand),       // 0x00
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::DisplayOff),           // 0xAE
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetMemoryAddressing),  // 0x20
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::HorizontalAddressing), // 0x00
+                
+                // --- Swapped Block Start ---
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetMultiplexRatio),    // 0xA8
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::MultiplexRatio32),     // 0x1F
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetComPinsConfig),     // 0xDA
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::ComPins32),            // 0x02
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetSegmentRemap),      // 0xA1
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetComScanDec),        // 0xC8
+                // --- Swapped Block End ---
+                
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::SetChargePump),        // 0x8D
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::ChargePumpEnable),     // 0x14
+                static_cast<uint8_t>(sensio::drivers::SSD1306Command::DisplayOn)             // 0xAF
             };
             
             EXPECT_EQ(data.size(), expected.size());
-            EXPECT_TRUE(std::equal(data.begin(), data.end(), expected.begin()));
+            
+            // GTest array comparison
+            // Replace the std::equal check with this loop:
+            for (size_t i = 0; i < expected.size(); ++i) {
+                EXPECT_EQ(data[i], expected[i]) 
+                    << "Mismatch at byte index " << i 
+                    << " (Actual Hex: 0x" << std::hex << static_cast<int>(data[i]) 
+                    << " vs Expected Hex: 0x" << static_cast<int>(expected[i]) << std::dec << ")";
+            }
             
             return sensio::Status::OK;
         });
